@@ -24,10 +24,10 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Install Horizon mod builder
-        run: cargo install --git https://github.com/horizon-rust/horizon cargo-horizon-mod --locked
+        run: cargo install --git https://github.com/arismoko/horizon cargo-horizon-mod --locked
 
       - name: Generate the Horizon SDK project
-        run: cargo horizon-mod new build/zoomhorizon --template native
+        run: cargo horizon-mod new build/zoomhorizon --template wasm
 
       - name: Apply ZoomHorizon source and manifest
         run: |
