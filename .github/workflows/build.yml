@@ -1,0 +1,84 @@
+name: Build ZoomHorizon
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install Horizon mod builder
+        run: cargo install --git https://github.com/ludovic111/horizon cargo-horizon-mod --locked
+
+      - name: Generate the Horizon SDK project
+        run: cargo horizon-mod new build/zoomhorizon --template native
+
+      - name: Apply ZoomHorizon source and manifest
+        run: |
+          cp src/lib.rs build/zoomhorizon/src/lib.rs
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("build/zoomhorizon/horizon-mod.toml")
+          text = manifest.read_text(encoding="utf-8")
+
+          replacements = {
+              "id": 'id = "zoomhorizon"',
+              "name": 'name = "ZoomHorizon"',
+              "version": 'version = "1.0.0"',
+              "side": 'side = "client"',
+              "capabilities": 'capabilities = ["input", "render"]',
+              "experimental": 'experimental = ["input", "render"]',
+          }
+
+          for key, replacement in replacements.items():
+              pattern = rf"(?m)^{key}\\s*=.*$"
+              text, count = re.subn(pattern, replacement, text, count=1)
+              if count == 0:
+                  text += "\\n" + replacement + "\\n"
+
+          manifest.write_text(text, encoding="utf-8")
+          print(manifest.read_text(encoding="utf-8"))
+          PY
+
+      - name: Build sandboxed .hmod
+        working-directory: build/zoomhorizon
+        run: cargo horizon-mod build --wasm
+
+      - name: Locate package
+        run: |
+          mkdir -p dist
+          PACKAGE="$(find build/zoomhorizon -type f -name '*.hmod' -print -quit)"
+          test -n "$PACKAGE"
+          cp "$PACKAGE" dist/zoomhorizon.hmod
+          sha256sum dist/zoomhorizon.hmod | tee dist/SHA256SUMS.txt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZoomHorizon-hmod
+          path: dist/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/zoomhorizon.hmod
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
