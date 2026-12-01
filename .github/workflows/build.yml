@@ -20,8 +20,6 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-
       - name: Install Horizon mod builder
         run: cargo install --git https://github.com/arismoko/horizon cargo-horizon-mod --locked
 
