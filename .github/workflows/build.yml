@@ -47,7 +47,7 @@ jobs:
           }
 
           for key, replacement in replacements.items():
-              pattern = rf"(?m)^{key}\\s*=.*$"
+              pattern = rf"(?m)^{key}\s*=.*$"
               text, count = re.subn(pattern, replacement, text, count=1)
               if count == 0:
                   text += "\\n" + replacement + "\\n"
