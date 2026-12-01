@@ -3,6 +3,8 @@ name: Build ZoomHorizon
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -30,6 +32,8 @@ jobs:
       - name: Apply ZoomHorizon source and manifest
         run: |
           cp src/lib.rs build/zoomhorizon/src/lib.rs
+          mkdir -p build/zoomhorizon/assets/zoomhorizon/lang
+          cp assets/zoomhorizon/lang/en_us.json build/zoomhorizon/assets/zoomhorizon/lang/en_us.json
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -47,10 +51,10 @@ jobs:
           }
 
           for key, replacement in replacements.items():
-              pattern = rf"(?m)^{key}\s*=.*$"
+              pattern = rf"(?m)^{key}\\s*=.*$"
               text, count = re.subn(pattern, replacement, text, count=1)
               if count == 0:
-                  text += "\\n" + replacement + "\\n"
+                  text += chr(10) + replacement + chr(10)
 
           manifest.write_text(text, encoding="utf-8")
           print(manifest.read_text(encoding="utf-8"))
