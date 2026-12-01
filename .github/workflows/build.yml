@@ -21,13 +21,12 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown
 
       - name: Install Horizon mod builder
         run: cargo install --git https://github.com/arismoko/horizon cargo-horizon-mod --locked
 
       - name: Generate the Horizon SDK project
-        run: cargo horizon-mod new build/zoomhorizon --template wasm
+        run: cargo horizon-mod new build/zoomhorizon --template native --horizon 4dc6455d4a6773224792eb1f121a9b939dff3170
 
       - name: Apply ZoomHorizon source and manifest
         run: |
@@ -46,8 +45,6 @@ jobs:
               "name": 'name = "ZoomHorizon"',
               "version": 'version = "1.0.0"',
               "side": 'side = "client"',
-              "capabilities": 'capabilities = ["input", "render"]',
-              "experimental": 'experimental = ["input", "render"]',
           }
 
           for key, replacement in replacements.items():
@@ -60,14 +57,14 @@ jobs:
           print(manifest.read_text(encoding="utf-8"))
           PY
 
-      - name: Build sandboxed .hmod
+      - name: Build native .hmod package
         working-directory: build/zoomhorizon
-        run: cargo horizon-mod build --wasm
+        run: cargo horizon-mod build
 
       - name: Locate package
         run: |
           mkdir -p dist
-          PACKAGE="$(find build/zoomhorizon -type f -name '*.hmod' -print -quit)"
+          PACKAGE="$(find build/zoomhorizon/target -type f -name '*.hmod' -print -quit)"
           test -n "$PACKAGE"
           cp "$PACKAGE" dist/zoomhorizon.hmod
           sha256sum dist/zoomhorizon.hmod | tee dist/SHA256SUMS.txt
